@@ -49,6 +49,19 @@ Every push to `main` builds the app with GitHub Actions. Download `yoo-bot.apk` 
 
 First launch: sign in, allow the microphone, then Settings → **Notification access** → turn on yoo.bot to enable WhatsApp read-aloud.
 
+## Always on, "hey yoo" and screen control
+
+- **Always on** (Home pill or Settings): yoo.bot keeps listening in the background through a foreground
+  service. Say **"terminate"** and it rests; say **"hey yoo"** to wake it. The wake word runs fully offline with
+  [Vosk](https://alphacephei.com/vosk/) (`vosk-model-small-en-us-0.15`). The GitHub build downloads the model
+  into `android/app/src/main/assets/model-en-us/`; for a local build, unzip the model there and add a `uuid` file.
+- **Floating orb**: needs "Display over other apps". Tap = wake / rest / stop talking, long press = open yoo.bot, drag to move.
+- **Screen control**: an Accessibility service (`YooAccessibility`). The chat brain returns a `screen_task`, then the app
+  loops with `/api/agent`: it sends the visible screen as a numbered list, the AI picks one step (tap, type, scroll,
+  back, open app...), the app does it, and repeats. It never types into password fields and asks before sending,
+  paying, booking or deleting. On Android 13+ sideloaded apps may need "Allow restricted settings" in App info first.
+- **Sir / Madam**: chosen at sign-up, on the Home screen, or in Settings; sent to the brain as `context.address`.
+
 ## Roadmap
 
 - [x] Login (Firebase), voice chat, phone actions, WhatsApp voice reply

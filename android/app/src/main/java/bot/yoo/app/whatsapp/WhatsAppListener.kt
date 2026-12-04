@@ -7,6 +7,7 @@ import androidx.core.app.NotificationCompat
 import bot.yoo.app.AppState
 import bot.yoo.app.Prefs
 import bot.yoo.app.voice.Speaker
+import bot.yoo.app.voice.YooService
 
 /**
  * Watches incoming WhatsApp notifications (no screen reading, no WhatsApp API).
@@ -54,7 +55,8 @@ class WhatsAppListener : NotificationListenerService() {
         val incoming = PendingReplies.add(sbn.packageName, sender, text, replyAction)
 
         if (!AppState.foreground) {
-            if (Prefs.speakInBackground(this)) {
+            // When always-on is running, the assistant reads it out and asks for a reply itself.
+            if (!YooService.running && Prefs.speakInBackground(this)) {
                 Speaker.init(this)
                 Speaker.speak("Message from $sender. $text")
             }

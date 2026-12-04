@@ -53,25 +53,32 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
+import bot.yoo.app.Prefs
 import bot.yoo.app.brain.ChatMessage
+import bot.yoo.app.voice.Assistant
+import bot.yoo.app.voice.YooService
 
 @Composable
 fun HomeScreen(
     replyId: MutableState<Int?>,
     onOpenSettings: () -> Unit,
-    vm: HomeViewModel = viewModel(),
 ) {
+    val vm = Assistant
     val context = LocalContext.current
     var typed by rememberSaveable { mutableStateOf("") }
+    var address by remember { mutableStateOf(Prefs.address(context)) }
     val listState = rememberLazyListState()
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.onOrbTap() else vm.error = "yoo.bot needs the microphone to hear you."
     }
+    val alwaysOnMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) YooService.start(context) else vm.error = "Always-on needs the microphone."
+    }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     LaunchedEffect(Unit) {
+        vm.ensureGreeting()
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -86,9 +93,18 @@ fun HomeScreen(
         if (vm.messages.isNotEmpty()) listState.animateScrollToItem(vm.messages.size - 1)
     }
 
+    fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
     fun tapOrb() {
-        val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (hasMic) vm.onOrbTap() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        if (hasMic()) vm.onOrbTap() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    fun toggleAlwaysOn() {
+        when {
+            vm.mode != Assistant.Mode.Manual || YooService.running -> YooService.stop(context)
+            hasMic() -> YooService.start(context)
+            else -> alwaysOnMic.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     YooBackground {
@@ -104,6 +120,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BrandRow(Modifier.weight(1f))
+                AlwaysOnPill(vm.mode, onClick = ::toggleAlwaysOn)
                 IconButton(onClick = onOpenSettings) {
                     Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = YooColors.Muted)
                 }
@@ -119,6 +136,20 @@ fun HomeScreen(
                 itemsIndexed(vm.messages) { _, m -> Bubble(m) }
             }
 
+            // One-time question: how should yoo.bot address you?
+            if (address.isEmpty()) {
+                GlassCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), corner = 24) {
+                    Text("How should I address you?", color = YooColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Spacer(Modifier.height(10.dp))
+                    ChoiceRow(listOf("Sir", "Madam", "My name"), -1, onSelect = { i ->
+                        val value = listOf(Prefs.ADDRESS_SIR, Prefs.ADDRESS_MADAM, Prefs.ADDRESS_NAME)[i]
+                        Prefs.setAddress(context, value)
+                        address = value
+                    })
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
             // WhatsApp reply card
             vm.reply?.let { r ->
                 GlassCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), corner = 24) {
@@ -129,9 +160,9 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GlassButton(if (r.draft.isBlank()) "Speak reply" else "Redo", onClick = vm::speakReply, modifier = Modifier.weight(1f))
-                        GlassButton("Send", onClick = vm::confirmSend, primary = true, enabled = r.draft.isNotBlank(), modifier = Modifier.weight(1f))
-                        GlassButton("Cancel", onClick = vm::cancelReply, modifier = Modifier.weight(1f))
+                        GlassButton(if (r.draft.isBlank()) "Speak reply" else "Redo", onClick = { vm.speakReply() }, modifier = Modifier.weight(1f))
+                        GlassButton("Send", onClick = { vm.confirmSend() }, primary = true, enabled = r.draft.isNotBlank(), modifier = Modifier.weight(1f))
+                        GlassButton("Cancel", onClick = { vm.cancelReply() }, modifier = Modifier.weight(1f))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -139,14 +170,21 @@ fun HomeScreen(
 
             // Status + live transcript
             val statusText = when (vm.status) {
-                HomeViewModel.Status.Listening -> vm.partial.ifBlank { "Listening…" }
-                HomeViewModel.Status.Thinking -> "Thinking…"
-                HomeViewModel.Status.Speaking -> "Speaking… tap to stop"
-                HomeViewModel.Status.Idle -> vm.error ?: "Tap the orb and talk"
+                Assistant.Status.Listening -> vm.partial.ifBlank {
+                    if (vm.mode == Assistant.Mode.Active) "Listening… say \"terminate\" to let me rest" else "Listening…"
+                }
+                Assistant.Status.Thinking -> "Thinking…"
+                Assistant.Status.Speaking -> "Speaking… tap to stop"
+                Assistant.Status.Working -> vm.partial.ifBlank { "Working on your screen… tap to stop" }
+                Assistant.Status.Idle -> vm.error ?: when (vm.mode) {
+                    Assistant.Mode.Sleeping -> "Resting. Say \"hey yoo\" or tap the orb"
+                    Assistant.Mode.Active -> "Listening…"
+                    Assistant.Mode.Manual -> "Tap the orb and talk"
+                }
             }
             Text(
                 statusText,
-                color = if (vm.status == HomeViewModel.Status.Idle && vm.error != null) YooColors.Red else YooColors.Muted,
+                color = if (vm.status == Assistant.Status.Idle && vm.error != null) YooColors.Red else YooColors.Muted,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -164,7 +202,7 @@ fun HomeScreen(
                             onClick = ::tapOrb,
                         ),
                     level = vm.level,
-                    active = vm.status != HomeViewModel.Status.Idle,
+                    active = vm.status != Assistant.Status.Idle,
                 )
             }
 
@@ -210,5 +248,33 @@ private fun Bubble(m: ChatMessage) {
             if (incoming) Text("WhatsApp", color = YooColors.Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Text(m.text, color = YooColors.Text, fontSize = 15.sp)
         }
+    }
+}
+
+@Composable
+private fun AlwaysOnPill(mode: Assistant.Mode, onClick: () -> Unit) {
+    val on = mode != Assistant.Mode.Manual
+    val label = when (mode) {
+        Assistant.Mode.Active -> "Always on"
+        Assistant.Mode.Sleeping -> "Resting"
+        Assistant.Mode.Manual -> "Always on: off"
+    }
+    val color = when (mode) {
+        Assistant.Mode.Active -> YooColors.Green
+        Assistant.Mode.Sleeping -> YooColors.Cyan
+        Assistant.Mode.Manual -> YooColors.Muted
+    }
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = if (on) 0.10f else 0.05f))
+            .border(1.dp, YooColors.Line, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(color))
+        Spacer(Modifier.size(6.dp))
+        Text(label, color = if (on) YooColors.Text else YooColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }

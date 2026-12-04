@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -240,5 +241,43 @@ fun BrandRow(modifier: Modifier = Modifier) {
         Text("yoo", color = YooColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
         Text(".", color = YooColors.Blue, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
         Text("bot", color = YooColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+    }
+}
+
+/** A row of pill choices, like a segmented control. [selected] = -1 for none. */
+@Composable
+fun ChoiceRow(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.06f))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) YooColors.Blue.copy(alpha = 0.38f) else Color.Transparent)
+                    .clickable { onSelect(i) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    color = if (on) YooColors.Text else YooColors.Muted,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                )
+            }
+        }
     }
 }

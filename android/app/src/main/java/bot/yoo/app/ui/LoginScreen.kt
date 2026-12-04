@@ -42,6 +42,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import bot.yoo.app.Prefs
 import bot.yoo.app.auth.AuthRepository
 import bot.yoo.app.auth.FirebaseSetup
 import kotlinx.coroutines.launch
@@ -51,6 +53,7 @@ import kotlinx.coroutines.launch
 fun LoginScreen(onSignedIn: () -> Unit) {
     var signUp by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
+    var address by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
@@ -59,6 +62,7 @@ fun LoginScreen(onSignedIn: () -> Unit) {
     var isError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
 
     fun submit() {
         focus.clearFocus()
@@ -70,6 +74,7 @@ fun LoginScreen(onSignedIn: () -> Unit) {
         scope.launch {
             try {
                 if (signUp) AuthRepository.signUp(name, email, password) else AuthRepository.signIn(email, password)
+                if (signUp && address.isNotEmpty()) Prefs.setAddress(context, address)
                 onSignedIn()
             } catch (e: Exception) {
                 isError = true; message = AuthRepository.friendly(e)
@@ -157,6 +162,11 @@ fun LoginScreen(onSignedIn: () -> Unit) {
                         value = name, onValueChange = { name = it }, label = "Name",
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     )
+                    Spacer(Modifier.height(12.dp))
+                    Text("yoo.bot should call me", color = YooColors.Muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(6.dp))
+                    val values = listOf(Prefs.ADDRESS_SIR, Prefs.ADDRESS_MADAM, Prefs.ADDRESS_NAME)
+                    ChoiceRow(listOf("Sir", "Madam", "My name"), values.indexOf(address), onSelect = { address = values[it] })
                     Spacer(Modifier.height(12.dp))
                 }
                 YooField(

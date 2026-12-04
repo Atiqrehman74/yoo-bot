@@ -1,6 +1,8 @@
 package bot.yoo.app
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,7 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import bot.yoo.app.auth.AuthRepository
+import bot.yoo.app.voice.YooService
 import bot.yoo.app.ui.HomeScreen
 import bot.yoo.app.ui.LoginScreen
 import bot.yoo.app.ui.SettingsScreen
@@ -41,6 +45,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppState.foreground = true
+        // Always-on was turned on before (e.g. the phone restarted): start it again while we're on screen.
+        val micOk = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (AuthRepository.currentUser != null && Prefs.alwaysOn(this) && !YooService.running && micOk) {
+            YooService.start(this)
+        }
+        Notifier.cancelRestartPrompt(this)
     }
 
     override fun onPause() {

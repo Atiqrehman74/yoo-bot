@@ -2,6 +2,7 @@ package bot.yoo.app
 
 import android.app.Application
 import bot.yoo.app.auth.FirebaseSetup
+import bot.yoo.app.voice.Assistant
 import bot.yoo.app.voice.Speaker
 import bot.yoo.app.whatsapp.Notifier
 
@@ -11,6 +12,7 @@ class YooApp : Application() {
         FirebaseSetup.init(this)
         Speaker.init(this)
         Notifier.createChannels(this)
+        Assistant.init(this)
     }
 }
 

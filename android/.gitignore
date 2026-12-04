@@ -7,3 +7,6 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+
+# Wake word speech model (downloaded by the build)
+app/src/main/assets/model-en-us/

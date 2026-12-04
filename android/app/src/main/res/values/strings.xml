@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">yoo.bot</string>
     <string name="listener_label">yoo.bot message reader</string>
+    <string name="accessibility_label">yoo.bot screen control</string>
+    <string name="accessibility_description">Lets yoo.bot tap, type, scroll and go back or home in other apps when you ask it to by voice. yoo.bot reads the screen only during a task you asked for, sends it to its AI to choose the next step, never types passwords, and asks you before sending, paying, booking or deleting anything.</string>
 </resources>

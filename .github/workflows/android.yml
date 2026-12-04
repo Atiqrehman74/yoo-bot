@@ -30,6 +30,25 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache wake word model
+        uses: actions/cache@v4
+        with:
+          path: android/app/src/main/assets/model-en-us
+          key: vosk-model-small-en-us-0.15
+
+      - name: Download wake word model ("hey yoo", offline)
+        run: |
+          MODEL=vosk-model-small-en-us-0.15
+          if [ ! -f app/src/main/assets/model-en-us/uuid ]; then
+            curl -fsSL --retry 3 -o /tmp/model.zip "https://alphacephei.com/vosk/models/$MODEL.zip"
+            unzip -q /tmp/model.zip -d /tmp/model
+            mkdir -p app/src/main/assets
+            rm -rf app/src/main/assets/model-en-us
+            mv "/tmp/model/$MODEL" app/src/main/assets/model-en-us
+            echo "$MODEL" > app/src/main/assets/model-en-us/uuid
+          fi
+          du -sh app/src/main/assets/model-en-us
+
       - name: Build debug APK
         env:
           # Optional: set these as repository secrets to override android/yoo.properties

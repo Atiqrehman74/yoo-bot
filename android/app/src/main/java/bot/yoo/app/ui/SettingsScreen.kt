@@ -3,6 +3,8 @@ package bot.yoo.app.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +28,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +48,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import bot.yoo.app.BuildConfig
 import bot.yoo.app.Prefs
 import bot.yoo.app.auth.AuthRepository
+import bot.yoo.app.screen.YooAccessibility
+import bot.yoo.app.voice.Assistant
 import bot.yoo.app.voice.Speaker
+import bot.yoo.app.voice.WakeWord
+import bot.yoo.app.voice.YooService
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
@@ -70,10 +77,30 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
     val notifOn = remember(refresh) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     }
+    val overlayOn = remember(refresh) { Settings.canDrawOverlays(context) }
+    val batteryOk = remember(refresh) {
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    }
+    val screenOn = remember(refresh) { YooAccessibility.isEnabled(context) }
+    var floatingOrb by remember { mutableStateOf(Prefs.floatingOrb(context)) }
+    var address by remember { mutableStateOf(Prefs.address(context)) }
+    val alwaysOn = Assistant.mode != Assistant.Mode.Manual
+    LaunchedEffect(overlayOn) { YooService.refreshOrb(context) }
+
+    fun openSettings(intent: Intent, fallback: String? = null) {
+        val ok = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        if (!ok && fallback != null) runCatching { context.startActivity(Intent(fallback).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    val appUri = Uri.parse("package:${context.packageName}")
+
     var readWhatsApp by remember { mutableStateOf(Prefs.readWhatsApp(context)) }
     var speakBackground by remember { mutableStateOf(Prefs.speakInBackground(context)) }
 
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val askMicAlwaysOn = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refresh++
+        if (granted) YooService.start(context)
+    }
     val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
 
     YooBackground {
@@ -99,9 +126,79 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit) {
                 Text(user?.email ?: "", color = YooColors.Muted, fontSize = 14.sp)
                 Spacer(Modifier.height(14.dp))
                 GlassButton("Sign out", onClick = {
+                    YooService.stop(context)
                     AuthRepository.signOut()
                     onSignedOut()
                 }, modifier = Modifier.fillMaxWidth())
+            }
+            Spacer(Modifier.height(14.dp))
+
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text("How should I address you?", color = YooColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                val values = listOf(Prefs.ADDRESS_SIR, Prefs.ADDRESS_MADAM, Prefs.ADDRESS_NAME)
+                ChoiceRow(listOf("Sir", "Madam", "My name"), values.indexOf(address), onSelect = { i ->
+                    address = values[i]
+                    Prefs.setAddress(context, values[i])
+                })
+            }
+            Spacer(Modifier.height(14.dp))
+
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text("Always on", color = YooColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "yoo.bot keeps listening, even when the app is closed. Say \"terminate\" and it rests. " +
+                        "Say \"hey yoo\" to wake it again.",
+                    color = YooColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                )
+                ToggleRow("Always listening", alwaysOn) { on ->
+                    when {
+                        !on -> YooService.stop(context)
+                        micOn -> YooService.start(context)
+                        else -> askMicAlwaysOn.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                }
+                ToggleRow("Floating orb over other apps", floatingOrb) {
+                    floatingOrb = it
+                    Prefs.setFloatingOrb(context, it)
+                    YooService.refreshOrb(context)
+                }
+                PermissionRow("Display over other apps", overlayOn, "Allow") {
+                    openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, appUri))
+                }
+                PermissionRow("Keep running in the background", batteryOk, "Allow") {
+                    openSettings(
+                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, appUri),
+                        fallback = Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                    )
+                }
+                if (!WakeWord.available) {
+                    Text(
+                        "The \"hey yoo\" voice model is missing from this build, so tap the orb to wake yoo.bot.",
+                        color = YooColors.Red, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text("Screen control", color = YooColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Ask things like \"open YouTube and search for cricket highlights\". yoo.bot reads the screen only " +
+                        "during a task you asked for and sends it to its AI to pick the next tap. It never types passwords " +
+                        "and always asks you before sending, paying, booking or deleting.",
+                    color = YooColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                )
+                PermissionRow("Accessibility: yoo.bot screen control", screenOn, "Turn on") {
+                    openSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+                if (!screenOn) {
+                    Text(
+                        "If the switch is greyed out: open Android Settings > Apps > yoo.bot, tap the ⋮ menu, " +
+                            "choose \"Allow restricted settings\", then try again.",
+                        color = YooColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(14.dp))
 
