@@ -41,7 +41,11 @@ object Speaker : TextToSpeech.OnInitListener {
         })
         val queued = pending.toList()
         pending.clear()
-        if (ready) queued.forEach { (text, cb) -> speak(text, cb) } else queued.forEach { it.second?.let(main::post) }
+        if (ready) {
+            queued.forEach { (text, cb) -> speak(text, cb) }
+        } else {
+            queued.forEach { (_, cb) -> cb?.let { done -> main.post { done() } } }
+        }
     }
 
     /** Speak [text]; [onDone] runs on the main thread when it finishes. */
@@ -56,7 +60,7 @@ object Speaker : TextToSpeech.OnInitListener {
         val result = engine.speak(text, TextToSpeech.QUEUE_ADD, null, id)
         if (result != TextToSpeech.SUCCESS) {
             callbacks.remove(id)
-            onDone?.let(main::post)
+            onDone?.let { done -> main.post { done() } }
         }
     }
 
