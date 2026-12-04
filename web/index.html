@@ -155,12 +155,24 @@
     <!-- DOWNLOAD / WAITLIST -->
     <section id="download" class="section download">
       <h2>Be first to try yoo.bot.</h2>
-      <p class="lead">The Android APK is in early access. Leave your email and we’ll send you the download link.</p>
+      <p class="lead">The Android APK is in early access. Enter your email to get the download link.</p>
       <form class="waitlist glass" id="waitlistForm">
         <input type="email" name="email" placeholder="you@email.com" required autocomplete="email" aria-label="Email" />
-        <button class="glass-btn primary" type="submit">Join early access</button>
+        <button class="glass-btn primary" type="submit">Get download link</button>
       </form>
       <p class="form-note" id="waitlistNote" role="status"></p>
+      <div class="apk-card glass" id="apkCard" hidden>
+        <a class="glass-btn primary" id="apkLink" href="/yoo-bot.apk" download="yoo-bot.apk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14" /></svg>
+          Download yoo-bot.apk
+        </a>
+        <ol class="apk-steps">
+          <li>Open the downloaded file on your Android phone.</li>
+          <li>If Android asks, allow installs from this source.</li>
+          <li>Tap Install, open yoo.bot and create your account.</li>
+        </ol>
+        <p class="tiny">Android 10 and up · About 28 MB</p>
+      </div>
     </section>
   </main>
 

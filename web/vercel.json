@@ -4,14 +4,26 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
       ]
-    },
+    }
+  ],
+  "redirects": [
     {
-      "source": "/(.*)\\.apk",
-      "headers": [{ "key": "Content-Type", "value": "application/vnd.android.package-archive" }]
+      "source": "/yoo-bot.apk",
+      "destination": "https://github.com/Atiqrehman74/yoo-bot/releases/download/latest/yoo-bot.apk",
+      "permanent": false
     }
   ]
 }

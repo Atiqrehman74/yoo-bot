@@ -149,7 +149,10 @@ $("waitlistForm").addEventListener("submit", async (e) => {
       createdAt: fsMod.serverTimestamp(),
     });
     input.value = "";
-    note(waitNote, "You’re on the list. We’ll email you the download link.", "ok");
+    note(waitNote, "Thanks! Your download link is ready below.", "ok");
+    const card = $("apkCard");
+    card.hidden = false;
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
     note(waitNote, err?.message === "not-configured"
       ? "Early access opens soon. Please check back shortly."
