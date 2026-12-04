@@ -37,7 +37,7 @@ android {
         buildConfigField("String", "FIREBASE_API_KEY", quoted(cfg("FIREBASE_API_KEY")))
         buildConfigField("String", "FIREBASE_APP_ID", quoted(cfg("FIREBASE_APP_ID")))
         buildConfigField("String", "FIREBASE_PROJECT_ID", quoted(cfg("FIREBASE_PROJECT_ID")))
-        buildConfigField("String", "YOO_API_BASE", quoted(cfg("YOO_API_BASE", "https://yoo-bot.vercel.app")))
+        buildConfigField("String", "YOO_API_BASE", quoted(cfg("YOO_API_BASE", "https://yoobot.vercel.app")))
     }
 
     signingConfigs {
