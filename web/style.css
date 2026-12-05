@@ -522,6 +522,14 @@ body.is-modal { overflow: hidden; }
   .ft { padding-left: 16px; padding-right: 16px; }
 }
 
+/* Short phone-mode screens (an open foldable, small phones): fewer widgets so they don't pile up. */
+@media (max-width: 767px) and (max-height: 720px) {
+  .ow--img-c { display: none; }
+  .ow--chart { top: 44vh; }
+  .ow--tools { top: max(9vh, 68px); }
+  .ow--toast { top: max(15vh, 118px); }
+}
+
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .js .hd, .js .hero__title, .js .hero__meta, .js .hero__lead { animation: none; }

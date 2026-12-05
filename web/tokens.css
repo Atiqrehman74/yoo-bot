@@ -55,8 +55,9 @@
 
   --rv-in: 1200ms; --rv-out: 520ms;
 }
+/* Phones scale with the width; wider phone-mode screens (an open foldable) stop growing at 1.1px. */
 @media (max-width: 767px) {
-  :root { --u: calc(100vw / 430); --t-s: max(12px, calc(var(--u) * 13)); --t-m: max(15px, calc(var(--u) * 16));
+  :root { --u: min(calc(100vw / 430), 1.1px); --t-s: max(12px, calc(var(--u) * 13)); --t-m: max(15px, calc(var(--u) * 16));
           --t-l: max(22px, calc(var(--u) * 28)); --d-2: calc(var(--u) * 44); --gutter: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {

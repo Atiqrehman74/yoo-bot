@@ -42,6 +42,8 @@ initFrame({ section: os, stage, cloud: bridge, head: '[data-frame-head]', header
 
 // 6. The hero title: sized so its ink spans the window 24px off each edge, with a soft window cut where the head stands.
 const FIT_PX = 100;
+// On phones the title's font size is also capped by the window height (each line is .86 of it).
+const TITLE_VH = 0.105;
 let titleBox = { left: 0, top: 0, height: 0 };
 let lastMask = '';
 function fitTitle() {
@@ -51,7 +53,9 @@ function fitTitle() {
   const ctx = document.createElement('canvas').getContext('2d');
   ctx.font = `400 ${FIT_PX}px "Geist Pixel Square"`;
   const widest = Math.max(...lines.map((l) => ctx.measureText(l.trim().toUpperCase()).width));
-  if (widest > 0) title.style.setProperty('--hero-fs', `${((FIT_PX * (innerWidth - 48)) / widest).toFixed(2)}px`);
+  let fs = widest > 0 ? (FIT_PX * (innerWidth - 48)) / widest : 0;
+  if (phone) fs = Math.min(fs, innerHeight * TITLE_VH);
+  if (fs > 0) title.style.setProperty('--hero-fs', `${fs.toFixed(2)}px`);
   measureTitle();
 }
 function measureTitle() {
@@ -76,23 +80,25 @@ function placeMask() {
 }
 document.fonts?.load(`400 ${FIT_PX}px "Geist Pixel Square"`).then(() => { fitTitle(); refit(); }, fitTitle);
 fitTitle();
-new ResizeObserver(fitTitle).observe(document.body);
+new ResizeObserver(() => { fitTitle(); refit(); }).observe(document.body);
 
-// On phones the bust would sink behind the note card at the bottom, so raise it to stand just above the card,
-// as far as the two title lines above the head still clear the header.
-const NOTE_OVERLAP = 36; // px of the bust's cut-off base hidden behind the glass card
-const TITLE_GAP = 20;    // px kept between the header and the title
-// Narrow screens also let the shoulders run off the sides, so the head isn't tiny.
+// On phones the bust would sink behind the note card, so it gets its own slot: from just under the two title
+// lines (which sit under the header) down to the card, where its cut-off base tucks behind the glass. The
+// shoulders may run off the sides so the head isn't tiny on a narrow screen.
+const NOTE_OVERLAP = 36; // px of the bust's base hidden behind the card
+const TITLE_GAP = 20;    // px between the header and the title
 const PHONE_WIDE = 1.75;
-function heroLift({ h, headTop }) {
-  if (!matchMedia('(max-width: 767px)').matches) return 0;
+const phone = () => matchMedia('(max-width: 767px)').matches;
+function heroSlot() {
   const note = $('.hero__note');
+  if (!phone() || !note || !title) return null;
   const hd = header?.el;
-  if (!note || !title) return 0;
-  const want = h - note.offsetTop - NOTE_OVERLAP;
   const hdBottom = hd ? hd.offsetTop + hd.offsetHeight : 0;
-  const room = headTop - title.offsetHeight - hdBottom - TITLE_GAP;
-  return Math.max(0, Math.min(want, room));
+  return {
+    top: hdBottom + TITLE_GAP + title.offsetHeight + 4,
+    bottom: note.offsetTop + NOTE_OVERLAP,
+    wide: PHONE_WIDE,
+  };
 }
 function refit() {
   if (!cloud?.points) return;
@@ -109,8 +115,7 @@ async function start3D() {
     cloud.framed = framed;
     cloud.onPlace = placeMask;
     cloud.onResize = measureTitle;
-    cloud.heroLift = heroLift;
-    Object.defineProperty(cloud, 'wide', { get: () => (matchMedia('(max-width: 767px)').matches ? PHONE_WIDE : 0) });
+    cloud.heroSlot = heroSlot;
     await cloud.ready;
     cursor = initCursor(cloud, scroll);
     html.classList.add('has-bust');

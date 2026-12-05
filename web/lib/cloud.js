@@ -277,7 +277,7 @@ export function initCloud(selector) {
     headNdc: new THREE.Vector2(), headPx: new THREE.Vector2(),
     view: 1, unitsPerPx: 0.001, localPerPx: 0.001, heroY: -0.5,
     stageBox: { s: 1, tx: 0, ty: 0 }, framed: false,
-    onPlace: null, onResize: null, heroLift: null, lift: 0, wide: 0,
+    onPlace: null, onResize: null, heroSlot: null, lift: 0,
     lastPose: { x: 0, y: -0.5, scale: 1, yaw: 0, pitch: 0, roll: 0 }, lastGaze: [0, 0, 0], lastAnchor: 0,
     ready: null,
   };
@@ -292,14 +292,22 @@ export function initCloud(selector) {
     const h = host.clientHeight || innerHeight;
     const aspect = w / h;
     const size = cloud.size;
-    cloud.view = Math.max(size.y / SIZE, size.x / ((cloud.wide || WIDE) * aspect));
+    // The page may hand over a slot for the resting bust (on phones: between the title and the note card).
+    // Then the bust is sized to fill the slot, its cut-off base tucked at the slot's bottom.
+    const slot = cloud.heroSlot?.({ w, h }) || null;
+    const wide = (slot && slot.wide) || WIDE;
+    cloud.view = Math.max(size.y / SIZE, size.x / (wide * aspect));
+    let lift = 0;
+    if (slot) {
+      const span = Math.max(h * 0.2, slot.bottom - slot.top);
+      cloud.view = Math.max((size.y * h) / span, size.x / (wide * aspect));
+      lift = h * (1 + BLEED) - slot.bottom;
+    }
     camera.position.set(0, 0, cloud.view / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     headInRig.set(0, HEAD_Y - cloud.box.min.y, 0);
-    // The page may ask to raise the resting bust (on phones, so it stands above the note card instead of behind it).
     const headTop = (1 + BLEED - size.y / cloud.view) * h;
-    const lift = Math.max(0, Number(cloud.heroLift?.({ h, headTop })) || 0);
     cloud.lift = lift;
     cloud.heroY = (-cloud.view / 2 - BLEED * cloud.view + headInRig.y) / (cloud.view / 2) + lift / (h / 2);
     cloud.unitsPerPx = cloud.view / h;
