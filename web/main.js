@@ -74,9 +74,31 @@ function placeMask() {
   title.style.setProperty('--hrx', `${rx}px`);
   title.style.setProperty('--hry', `${ry}px`);
 }
-document.fonts?.load(`400 ${FIT_PX}px "Geist Pixel Square"`).then(fitTitle, fitTitle);
+document.fonts?.load(`400 ${FIT_PX}px "Geist Pixel Square"`).then(() => { fitTitle(); refit(); }, fitTitle);
 fitTitle();
 new ResizeObserver(fitTitle).observe(document.body);
+
+// On phones the bust would sink behind the note card at the bottom, so raise it to stand just above the card,
+// as far as the two title lines above the head still clear the header.
+const NOTE_OVERLAP = 36; // px of the bust's cut-off base hidden behind the glass card
+const TITLE_GAP = 20;    // px kept between the header and the title
+// Narrow screens also let the shoulders run off the sides, so the head isn't tiny.
+const PHONE_WIDE = 1.75;
+function heroLift({ h, headTop }) {
+  if (!matchMedia('(max-width: 767px)').matches) return 0;
+  const note = $('.hero__note');
+  const hd = header?.el;
+  if (!note || !title) return 0;
+  const want = h - note.offsetTop - NOTE_OVERLAP;
+  const hdBottom = hd ? hd.offsetTop + hd.offsetHeight : 0;
+  const room = headTop - title.offsetHeight - hdBottom - TITLE_GAP;
+  return Math.max(0, Math.min(want, room));
+}
+function refit() {
+  if (!cloud?.points) return;
+  cloud.fit();
+  cursor?.wake();
+}
 
 // 5. The bust itself, then the pointer and scroll loop once the model is in.
 async function start3D() {
@@ -87,6 +109,8 @@ async function start3D() {
     cloud.framed = framed;
     cloud.onPlace = placeMask;
     cloud.onResize = measureTitle;
+    cloud.heroLift = heroLift;
+    Object.defineProperty(cloud, 'wide', { get: () => (matchMedia('(max-width: 767px)').matches ? PHONE_WIDE : 0) });
     await cloud.ready;
     cursor = initCursor(cloud, scroll);
     html.classList.add('has-bust');
