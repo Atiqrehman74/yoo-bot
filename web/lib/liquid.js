@@ -1,6 +1,6 @@
 // The "liquid" pointer effect: a small GPU simulation that pushes the points around the cursor,
 // swirls them with curl noise, leaves a fading "ink" trail that tints them, and springs them home.
-// Created lazily on the first real pointer move, so touch devices never pay for it.
+// Created lazily on the first real pointer move or touch, so a visitor who never touches it never pays for it.
 import * as THREE from 'three';
 import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer.js';
 

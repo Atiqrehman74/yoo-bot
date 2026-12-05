@@ -46,7 +46,10 @@ export function initCursor(cloud, scroll) {
   let last = 0;
   const clock = performance.now();
 
-  const live = () => finePointer() && !reducedMotion();
+  // Input counts with a mouse or trackpad, or once a finger has touched the screen (then the finger stirs
+  // the points and turns the head the same way the pointer does). Never under reduced motion.
+  let usedTouch = false;
+  const live = () => !reducedMotion() && (usedTouch || finePointer());
 
   function targets() {
     const t = scroll.at(scrollY, cloud.heroY);
@@ -165,17 +168,36 @@ export function initCursor(cloud, scroll) {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = 0; wake(); }
   });
 
-  addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch' || !live()) return;
-    pointer = { x: e.clientX, y: e.clientY };
+  function follow(x, y) {
+    pointer = { x, y };
     if (!liquid && cloud.points) {
       try { liquid = createLiquid(cloud); } catch (err) { console.warn('liquid effect off:', err); liquid = { running: false, step() {}, touch() {} }; }
     }
     liquid?.touch();
     wake();
+  }
+
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || !live()) return;
+    follow(e.clientX, e.clientY);
   }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', rest);
-  addEventListener('pointerout', (e) => { if (!e.relatedTarget) rest(); });
+  document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') rest(); });
+  addEventListener('pointerout', (e) => { if (!e.relatedTarget && e.pointerType !== 'touch') rest(); });
+
+  // Touch: touch events keep arriving while the finger scrolls the page (pointer events stop once a scroll
+  // starts), so they drive the effect on phones. When the last finger lifts, the swirl settles back.
+  const onTouch = (e) => {
+    if (reducedMotion()) return;
+    const t = e.touches[0];
+    if (!t) return;
+    usedTouch = true;
+    follow(t.clientX, t.clientY);
+  };
+  addEventListener('touchstart', onTouch, { passive: true });
+  addEventListener('touchmove', onTouch, { passive: true });
+  const lift = (e) => { if (!e.touches.length && usedTouch) rest(); };
+  addEventListener('touchend', lift, { passive: true });
+  addEventListener('touchcancel', lift, { passive: true });
 
   // If the visitor switches to touch or turns on reduced motion mid-visit, settle everything at once.
   const reset = () => { if (!live()) { pointer = null; all.forEach((s) => s.snap(s.t)); wake(); } };
