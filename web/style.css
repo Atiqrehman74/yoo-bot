@@ -89,6 +89,9 @@ button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 @media (max-width: 1100px) {
   .hd__status, .hd__rule--status { display: none; }
 }
+@media (max-width: 359px) {
+  .hd__sec { display: none; }
+}
 
 /* ---------- Hero ---------- */
 .hero { position: relative; height: 0; }
@@ -467,7 +470,9 @@ body.is-modal { overflow: hidden; }
   .hd { top: 8px; left: 8px; right: 8px; width: auto; max-width: none; margin: 0; }
   .hd__bar { flex: 1; }
   .hd__rule, .hd__nav { display: none; }
-  .hd__btn--card { margin-left: auto; }
+  /* Push Sign in and Get the APK to the right edge (the hidden nav's sibling rule would otherwise win). */
+  .hd__nav + .hd__btn { margin-left: auto; }
+  .hd__clock { margin-right: var(--s12); }
 
   /* On a phone the two title lines sit just above the head instead of behind it, so they stay readable. */
   .hero__title {
