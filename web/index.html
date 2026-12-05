@@ -1,241 +1,294 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>yoo.bot · Your phone, now on voice</title>
-  <meta name="description" content="yoo.bot is a voice AI assistant for Android. It reads your WhatsApp messages out loud, replies in your voice, and handles your daily phone tasks." />
-  <meta name="theme-color" content="#05060a" />
-  <link rel="icon" href="/assets/logo-small.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/assets/icon-180.png" />
-  <meta property="og:title" content="yoo.bot · Your phone, now on voice" />
-  <meta property="og:description" content="A voice AI assistant for Android, by io-bm.com." />
-  <meta property="og:image" content="/assets/icon-512.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="yoo.bot is a voice AI assistant for Android. It reads your WhatsApp messages out loud, replies in your voice, and handles your daily phone tasks.">
+  <link rel="icon" href="/assets/logo-small.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <meta property="og:title" content="yoo.bot · Your phone, now on voice">
+  <meta property="og:description" content="A voice AI assistant for Android, by io-bm.com.">
+  <meta property="og:image" content="/assets/icon-512.png">
+  <script>
+    // Before first paint: mark that scripts run, and fall back to Inter only on devices without Helvetica Neue.
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      try {
+        var c = document.createElement('canvas').getContext('2d');
+        var s = 'mmmmmlliiWWQ@';
+        c.font = '72px monospace'; var a = c.measureText(s).width;
+        c.font = '72px "Helvetica Neue", monospace'; var b = c.measureText(s).width;
+        if (a === b) {
+          d.classList.add('no-helvetica');
+          var l = document.createElement('link');
+          l.rel = 'stylesheet';
+          l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap';
+          document.head.appendChild(l);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <style>
+    @font-face { font-family: "Geist Pixel Square"; src: url("https://cdn.jsdelivr.net/npm/geist@1.8.1/dist/fonts/geist-pixel/GeistPixel-Square.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Geist Pixel Circle"; src: url("https://cdn.jsdelivr.net/npm/geist@1.8.1/dist/fonts/geist-pixel/GeistPixel-Circle.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  </style>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/" } }
+  </script>
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="bg-glow" aria-hidden="true"></div>
-
-  <header class="nav">
-    <a class="brand" href="#top" aria-label="yoo.bot home">
-      <img src="/assets/logo-small.svg" alt="" width="34" height="34" />
-      <span>yoo<span class="dot">.</span>bot</span>
-    </a>
-    <nav class="nav-links" aria-label="Main">
-      <a href="#how">How it works</a>
-      <a href="#features">Features</a>
-      <a href="#privacy">Privacy</a>
-    </nav>
-    <div class="nav-actions">
-      <button class="glass-btn small" id="openLogin" type="button">Sign in</button>
+  <header class="hd" data-header>
+    <div class="hd__bar" data-sq>
+      <a class="hd__tile" href="#top" aria-label="yoo.bot" data-sq><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></a>
+      <time class="hd__clock" data-clock><span data-hm>14:05</span><span class="hd__sec" data-s>:00</span></time>
+      <i class="hd__rule" aria-hidden="true"></i>
+      <span class="hd__status"><i class="hd__dot" aria-hidden="true"></i>yoo.bot is listening</span>
+      <i class="hd__rule hd__rule--status" aria-hidden="true"></i>
+      <nav class="hd__nav" aria-label="Sections">
+        <a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#agents">How it works</a>
+      </nav>
+      <button class="hd__btn hd__btn--card" id="openLogin" type="button" data-sq>Sign in</button>
+      <a class="hd__btn hd__btn--main" href="#download" data-sq>Get the APK</a>
     </div>
   </header>
 
   <main id="top">
-    <!-- HERO -->
     <section class="hero">
-      <div class="hero-orb">
-        <canvas id="orb" aria-label="yoo.bot animated 3D logo" role="img"></canvas>
-        <div class="orb-ring"></div>
+      <h1 class="sr-only">Hello, I'm yoo.bot. Your phone, now on voice.</h1>
+      <div class="hero__note" data-sq>
+        <div class="hero__meta">
+          <span class="badge" data-sq><i class="badge__dot" aria-hidden="true"></i>Early access</span>
+          <span>Voice AI for Android · Android 10 and up</span>
+        </div>
+        <p class="hero__lead">Your phone,<br> now on voice. <span>Just talk. It asks before it sends.</span></p>
       </div>
-      <p class="eyebrow"><span class="live-dot"></span> Voice AI for Android</p>
-      <h1>Your phone,<br /><span class="grad">now on voice.</span></h1>
-      <p class="lead">
-        yoo.bot reads your messages out loud, replies in your own voice,
-        and takes care of the daily stuff on your phone. Just talk.
-      </p>
-      <div class="cta-row">
-        <a class="glass-btn primary" href="#download">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14" /></svg>
-          Get the APK
-        </a>
-        <a class="glass-btn" href="#how">See how it works</a>
-      </div>
-      <p class="tiny">Android 10 and up · Early access</p>
     </section>
 
-    <!-- DEMO -->
-    <section class="demo" aria-label="Example conversation">
-      <div class="phone glass">
-        <div class="phone-top"><span></span></div>
-        <div class="chat">
-          <div class="msg in"><b>WhatsApp · Ahmed</b>Are you free for dinner tonight?</div>
-          <div class="msg bot"><img src="/assets/logo-small.svg" alt="" />“Ahmed asks if you’re free for dinner tonight. Want to reply?”</div>
-          <div class="msg me"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span>“Yes, 8 pm at the usual place.”</div>
-          <div class="msg bot"><img src="/assets/logo-small.svg" alt="" />“Sending: Yes, 8 pm at the usual place. Okay?”</div>
-          <div class="msg me">“Send.”</div>
-          <div class="msg sent">✓ Sent to Ahmed</div>
+    <section class="os" id="os" data-screen="os" aria-labelledby="os-title">
+      <h2 class="sr-only" id="os-title">Everything you do with your thumbs. Now with your voice.</h2>
+      <span class="os__anchor" id="features" aria-hidden="true"></span>
+      <div class="os__pin">
+        <figure class="ow ow--img ow--img-b" data-at=".42" data-drift="12" data-sq>
+          <div class="ph ph--chat" data-sq>
+            <p class="ph__from"><i class="ph__app" aria-hidden="true"></i>WhatsApp · Ahmed</p>
+            <p class="ph__bubble">Are you free for dinner tonight?</p>
+            <p class="ph__bubble ph__bubble--bot">“Ahmed asks if you’re free tonight. Want to reply?”</p>
+          </div>
+          <figcaption>Read out loud <span>WhatsApp</span></figcaption>
+        </figure>
+        <figure class="ow ow--img ow--img-c" data-at=".48" data-drift="16" data-sq>
+          <div class="ph ph--voice" data-sq aria-hidden="true">
+            <span class="wave"><i style="--h:30"></i><i style="--h:62"></i><i style="--h:44"></i><i style="--h:86"></i><i style="--h:54"></i><i style="--h:72"></i><i style="--h:38"></i><i style="--h:66"></i><i style="--h:48"></i><i style="--h:80"></i><i style="--h:34"></i><i style="--h:58"></i></span>
+          </div>
+          <figcaption>Your voice <span>Opt-in</span></figcaption>
+        </figure>
+        <div class="ow ow--add" data-at=".50" data-drift="18" data-sq><span>Remind me at 6 pm</span><span class="lkey" data-sq aria-hidden="true"><i class="plus"></i></span></div>
+        <div class="ow ow--tools" data-at=".40" data-drift="9" data-sq>
+          <span class="lchip" data-sq>Read<kbd data-sq>Hey Yoo</kbd></span>
+          <span class="lchip" data-sq>Reply<kbd data-sq>Send</kbd></span>
+          <span class="lchip" data-sq>Stop<kbd data-sq>Tap</kbd></span>
+        </div>
+        <article class="ow ow--chart" data-at=".46" data-drift="14" data-sq>
+          <div class="ow__head"><span>Hands-free this week</span><span class="ow__up">Example</span></div>
+          <div class="minibars" aria-hidden="true"><i style="--h:46"></i><i style="--h:62"></i><i style="--h:34"></i><i style="--h:28"></i><i style="--h:74"></i><i style="--h:58"></i><i class="now" style="--h:66"></i></div>
+          <div class="minibars__axis"><span>Thu</span><span>Now</span></div>
+        </article>
+        <div class="ow ow--composer" data-at=".58" data-drift="6" data-sq>
+          <p class="composer__text is-empty" data-type="Hey Yoo, reply to Ahmed: yes, 8 pm at the usual place."><span data-typed>Say “Hey Yoo”…</span><i class="caret-text" aria-hidden="true"></i></p>
+          <div class="composer__bar">
+            <span class="lkey" data-sq aria-hidden="true"><i class="plus"></i></span>
+            <span class="lchip" data-sq>Message</span>
+            <span class="lchip" data-sq>Call</span>
+            <span class="composer__end">
+              <span class="lkey" data-sq aria-hidden="true"><i class="mic"></i></span>
+              <span class="lkey lkey--send" data-sq aria-hidden="true"><i class="arrow arrow--up"></i></span>
+            </span>
+          </div>
+          <i class="composer__glow" aria-hidden="true"></i>
+        </div>
+        <div class="ow ow--toast" data-at=".72" data-drift="11" data-sq role="status">
+          <span class="done" aria-hidden="true"></span>Sent to Ahmed. You said yes.
         </div>
       </div>
     </section>
 
-    <!-- HOW -->
-    <section id="how" class="section">
-      <p class="eyebrow">How it works</p>
-      <h2>Three steps. Zero tapping.</h2>
-      <div class="steps">
-        <article class="glass card step">
-          <span class="num">01</span>
-          <h3>Say it</h3>
-          <p>“Hey Yoo, read my messages.” Talk naturally, in English, Arabic or Urdu.</p>
+    <section class="screen screen--right" id="privacy" data-screen="memory">
+      <div class="screen__col">
+        <header class="screen__head" data-reveal data-depth="0.04">
+          <p class="screen__eyebrow"><span class="badge" data-sq><i class="badge__dot" aria-hidden="true"></i>Privacy</span><span>Remembers you</span></p>
+          <h2 class="screen__title">Your chats stay yours. <span class="screen__sub">Nothing is sent, booked or paid without your yes.</span></h2>
+          <p class="screen__text">yoo.bot only reads what it needs for the task you ask for. Messages are not stored by default, anything saved is encrypted, and you can delete your data anytime from the app.</p>
+        </header>
+        <ul class="chips" data-reveal data-depth="0.06">
+          <li class="chip" data-sq>No chat history by default</li><li class="chip" data-sq>Voice sample only for you</li><li class="chip" data-sq>Clear consent</li><li class="chip" data-sq>Delete in one tap</li>
+        </ul>
+        <article class="panel" data-sq data-reveal data-depth="0.1">
+          <div class="panel__head">
+            <h3 class="panel__title">Asked by voice</h3>
+            <div class="seg" data-sq role="tablist" aria-label="Range">
+              <button class="seg__btn" data-sq role="tab" aria-selected="false" type="button" data-range="Day">Day</button>
+              <button class="seg__btn is-on" data-sq role="tab" aria-selected="true" type="button" data-range="Week">Week</button>
+              <button class="seg__btn" data-sq role="tab" aria-selected="false" type="button" data-range="Month">Month</button>
+            </div>
+          </div>
+          <div class="bars" data-range="Week" data-bars='{"Day":{"values":[14,22,46,38,18,26,58,44,30,62,40,72],"axis":["8 AM","10 AM","12 PM","2 PM","4 PM","Now"],"now":11},"Week":{"values":[48,62,30,24,70,56,66],"axis":["Thu","Fri","Sat","Sun","Mon","Tue","Now"],"now":6},"Month":{"values":[34,52,28,61,44,22,57,70,38,26,49,63,31,55,72,40,24,58,66,35,47,69,29,53,74,42,36,60,51,68],"axis":["Sep 22","Sep 29","Oct 6","Oct 13","Now"],"now":29}}'>
+            <div class="bars__plot" aria-hidden="true"></div>
+            <div class="bars__axis"></div>
+          </div>
+          <p class="panel__note">Example week · <span data-count="128">128</span> requests · your favourite places, people and routines make each one shorter</p>
         </article>
-        <article class="glass card step">
-          <span class="num">02</span>
-          <h3>yoo.bot gets it</h3>
-          <p>An AI brain understands what you want and plans the steps on your phone.</p>
-        </article>
-        <article class="glass card step">
-          <span class="num">03</span>
-          <h3>Done</h3>
-          <p>It replies, calls, sets reminders or finds your flight, and always asks before sending or paying.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- FEATURES -->
-    <section id="features" class="section">
-      <p class="eyebrow">Features</p>
-      <h2>Everything you do with your thumbs.<br />Now with your voice.</h2>
-      <div class="grid">
-        <article class="glass card feature">
-          <div class="ico">💬</div>
-          <h3>WhatsApp out loud</h3>
-          <p>New messages are read to you. Reply by voice and yoo.bot sends it from your own account.</p>
-        </article>
-        <article class="glass card feature">
-          <div class="ico">🎙️</div>
-          <h3>Sounds like you</h3>
-          <p>Record a short sample and yoo.bot can talk in a clone of your own voice. Only yours, only with your OK.</p>
-        </article>
-        <article class="glass card feature">
-          <div class="ico">⚡</div>
-          <h3>Daily phone tasks</h3>
-          <p>Calls, alarms, reminders, calendar, maps and apps, all hands-free while you drive or cook.</p>
-        </article>
-        <article class="glass card feature">
-          <div class="ico">✈️</div>
-          <h3>Flights &amp; hotels</h3>
-          <p>“Find me a flight to Karachi on Friday.” Hear the best three options and book in one step. <em>Coming soon.</em></p>
-        </article>
-        <article class="glass card feature">
-          <div class="ico">🧠</div>
-          <h3>Remembers you</h3>
-          <p>Your favourite places, people and routines, so every request gets shorter.</p>
-        </article>
-        <article class="glass card feature">
-          <div class="ico">🛡️</div>
-          <h3>You stay in control</h3>
-          <p>Nothing is sent, booked or paid without a clear “yes” from you. Touch the screen to stop anytime.</p>
+        <article class="panel" data-sq data-reveal data-depth="0.1">
+          <div class="panel__head">
+            <h3 class="panel__title">What stays on your phone</h3>
+            <span class="badge badge--quiet" data-sq>You decide</span>
+          </div>
+          <div class="track" aria-hidden="true"><i style="--w:100;--c:var(--lavender)"></i></div>
+          <div class="legend"><span><i style="--c:var(--lavender)"></i>Listening for “Hey Yoo” · on this phone</span><span><i style="--c:var(--fill-3)"></i>A request goes to the AI only when you ask</span></div>
+          <ul class="chips">
+            <li class="chip" data-sq>Delete my data<kbd data-sq>1 tap</kbd></li>
+            <li class="chip" data-sq>Stop anytime<kbd data-sq>Touch</kbd></li>
+          </ul>
         </article>
       </div>
     </section>
 
-    <!-- PRIVACY -->
-    <section id="privacy" class="section privacy glass">
-      <div>
-        <p class="eyebrow">Privacy</p>
-        <h2>Your chats stay yours.</h2>
-        <p class="lead">
-          yoo.bot only reads what it needs for the task you ask for. Messages are not stored by default,
-          anything saved is encrypted, and you can delete your data anytime from the app.
-        </p>
+    <section class="screen screen--left" id="agents" data-screen="agents">
+      <div class="screen__col">
+        <header class="screen__head" data-reveal data-depth="0.04">
+          <p class="screen__eyebrow"><span class="badge" data-sq><i class="badge__dot badge__dot--live" aria-hidden="true"></i>Live</span><span>How it works</span></p>
+          <h2 class="screen__title">Three steps. Zero tapping. <span class="screen__sub">It always asks before sending or paying.</span></h2>
+          <p class="screen__text">“Hey Yoo, read my messages.” Talk naturally, in English, Arabic or Urdu. An AI brain understands what you want and plans the steps on your phone.</p>
+        </header>
+        <ul class="chips" data-reveal data-depth="0.06">
+          <li class="chip" data-sq>Say it<kbd data-sq>01</kbd></li><li class="chip" data-sq>yoo.bot gets it<kbd data-sq>02</kbd></li><li class="chip" data-sq>Done<kbd data-sq>03</kbd></li>
+        </ul>
+        <article class="panel" data-sq data-reveal data-depth="0.1">
+          <div class="panel__head">
+            <h3 class="panel__title">Hands-free today</h3>
+            <span class="badge" data-sq><span data-count="134" data-format="hm">2 h 14 m</span></span>
+          </div>
+          <div class="bars" data-bars='{"Today":{"values":[10,10,10,10,10,10,10,10,10,10,84,10,10,10,10,24,24,24,66,40,10,10,10,52,10,92,30,10,10,48,64],"axis":["6 AM","8 AM","10 AM","12 PM","2 PM","Now"],"now":30}}'>
+            <div class="bars__plot" aria-hidden="true"></div>
+            <div class="bars__axis"></div>
+          </div>
+          <p class="panel__note">Example day · calls, alarms, reminders, calendar and maps while you drive or cook</p>
+          <ul class="chips">
+            <li class="chip" data-sq>WhatsApp out loud</li><li class="chip" data-sq>Calls</li><li class="chip" data-sq>Reminders</li><li class="chip" data-sq>Maps</li><li class="chip" data-sq>Flights &amp; hotels<kbd data-sq>Soon</kbd></li>
+          </ul>
+        </article>
+        <article class="panel" data-sq data-reveal data-depth="0.1">
+          <div class="panel__head">
+            <h3 class="panel__title">You stay in control</h3>
+            <span class="badge badge--yellow" data-sq>Waits for your yes</span>
+          </div>
+          <div class="stat">
+            <p class="stat__value"><span data-count="37">37</span><small>done</small></p>
+            <p class="stat__label">simple tasks handled on their own in an example day</p>
+          </div>
+          <div class="ticks" data-ticks="48" data-on="37" aria-hidden="true"></div>
+          <p class="panel__note">11 waited for you · every send, booking or payment needs a clear “yes”</p>
+        </article>
       </div>
-      <ul class="checks">
-        <li>No chat history kept unless you turn it on</li>
-        <li>Your voice sample is used only for your account</li>
-        <li>Clear on-screen consent for every permission</li>
-        <li>Delete account and data in one tap</li>
-      </ul>
     </section>
 
-    <!-- DOWNLOAD / WAITLIST -->
-    <section id="download" class="section download">
-      <h2>Be first to try yoo.bot.</h2>
-      <p class="lead">The Android APK is in early access. Enter your email to get the download link.</p>
-      <form class="waitlist glass" id="waitlistForm">
-        <input type="email" name="email" placeholder="you@email.com" required autocomplete="email" aria-label="Email" />
-        <button class="glass-btn primary" type="submit">Get download link</button>
-      </form>
-      <p class="form-note" id="waitlistNote" role="status"></p>
-      <div class="apk-card glass" id="apkCard" hidden>
-        <a class="glass-btn primary" id="apkLink" href="/yoo-bot.apk" download="yoo-bot.apk">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14" /></svg>
-          Download yoo-bot.apk
-        </a>
-        <ol class="apk-steps">
-          <li>Open the downloaded file on your Android phone.</li>
-          <li>If Android asks, allow installs from this source.</li>
-          <li>Tap Install, open yoo.bot and create your account.</li>
-        </ol>
-        <p class="tiny">Android 10 and up · About 28 MB</p>
+    <section class="screen screen--left screen--end" id="download">
+      <div class="screen__col">
+        <header class="screen__head" data-reveal>
+          <p class="screen__eyebrow"><span class="badge" data-sq><i class="badge__dot badge__dot--live" aria-hidden="true"></i>Early access</span><span>Android APK</span></p>
+          <h2 class="screen__title">Be first to try yoo.bot. <span class="screen__sub">Get the download link by email.</span></h2>
+          <p class="screen__text">The Android APK is in early access. Enter your email and the download button appears right here.</p>
+        </header>
+        <div class="panel panel--form" data-sq data-reveal>
+          <form class="waitlist" id="waitlistForm">
+            <input class="input" type="email" name="email" placeholder="you@email.com" required autocomplete="email" aria-label="Email" data-sq>
+            <button class="btn btn--main" type="submit" data-sq>Get download link</button>
+          </form>
+          <p class="form-note" id="waitlistNote" role="status"></p>
+          <div class="apk-card" id="apkCard" hidden>
+            <a class="btn btn--main btn--wide" id="apkLink" href="/yoo-bot.apk" download="yoo-bot.apk" data-sq><i class="arrow arrow--down" aria-hidden="true"></i>Download yoo-bot.apk</a>
+            <ol class="steps">
+              <li><span>01</span>Open the downloaded file on your Android phone.</li>
+              <li><span>02</span>If Android asks, allow installs from this source.</li>
+              <li><span>03</span>Tap Install, open yoo.bot and create your account.</li>
+            </ol>
+            <p class="panel__note">Android 10 and up · About 90 MB</p>
+          </div>
+        </div>
       </div>
+      <footer class="ft">
+        <span class="ft__brand"><span class="mark mark--small" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>yoo.bot</span>
+        <span>A project by <a href="https://io-bm.com" target="_blank" rel="noopener">io-bm.com</a></span>
+        <span>© <span id="year">2026</span> yoo.bot. All rights reserved.</span>
+      </footer>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="brand small">
-      <img src="/assets/logo-small.svg" alt="" width="24" height="24" />
-      <span>yoo<span class="dot">.</span>bot</span>
+  <div class="stage" data-stage aria-hidden="true">
+    <p class="hero__title"><span>Hello,</span> <span>I'm yoo.bot</span></p>
+    <div class="frame-head" data-frame-head>
+      <span class="badge" data-sq><i class="badge__dot" aria-hidden="true"></i>yoo.bot</span>
+      <p class="frame-head__title">Everything you do with your thumbs. <span>Now with your voice.</span></p>
     </div>
-    <p>A project by <a href="https://io-bm.com" target="_blank" rel="noopener">io-bm.com</a></p>
-    <p class="muted">© <span id="year"></span> yoo.bot. All rights reserved.</p>
-  </footer>
+  </div>
 
-  <!-- LOGIN MODAL -->
   <div class="modal" id="loginModal" hidden>
-    <div class="modal-backdrop" data-close></div>
-    <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-      <button class="modal-x" type="button" data-close aria-label="Close">×</button>
-      <img class="modal-logo" src="/assets/logo-small.svg" alt="" width="56" height="56" />
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="loginTitle" data-sq>
+      <button class="modal__x" type="button" data-close aria-label="Close" data-sq><i class="plus" aria-hidden="true"></i></button>
+      <span class="hd__tile modal__mark" aria-hidden="true" data-sq><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
 
       <div id="authForms">
-        <h3 id="loginTitle">Welcome to yoo.bot</h3>
-        <div class="tabs" role="tablist">
-          <button type="button" class="tab active" data-mode="signin" role="tab">Sign in</button>
-          <button type="button" class="tab" data-mode="signup" role="tab">Create account</button>
+        <h3 class="modal__title" id="loginTitle">Welcome to yoo.bot</h3>
+        <div class="seg seg--wide tabs" role="tablist" data-sq>
+          <button type="button" class="seg__btn tab active" data-mode="signin" role="tab" data-sq>Sign in</button>
+          <button type="button" class="seg__btn tab" data-mode="signup" role="tab" data-sq>Create account</button>
         </div>
-        <form id="authForm" novalidate>
+        <form id="authForm" class="auth" novalidate>
           <label class="field" id="nameField" hidden>
             <span>Name</span>
-            <input type="text" name="name" autocomplete="name" placeholder="Your name" />
+            <input class="input" type="text" name="name" autocomplete="name" placeholder="Your name" data-sq>
           </label>
           <label class="field">
             <span>Email</span>
-            <input type="email" name="email" autocomplete="email" placeholder="you@email.com" required />
+            <input class="input" type="email" name="email" autocomplete="email" placeholder="you@email.com" required data-sq>
           </label>
           <label class="field">
             <span>Password</span>
-            <div class="pw">
-              <input type="password" name="password" autocomplete="current-password" placeholder="At least 6 characters" required minlength="6" />
+            <span class="pw">
+              <input class="input" type="password" name="password" autocomplete="current-password" placeholder="At least 6 characters" required minlength="6" data-sq>
               <button type="button" class="pw-toggle" aria-label="Show password">Show</button>
-            </div>
+            </span>
           </label>
-          <button class="glass-btn primary full" type="submit" id="authSubmit">Sign in</button>
+          <button class="btn btn--main btn--wide" type="submit" id="authSubmit" data-sq>Sign in</button>
           <button class="link-btn" type="button" id="forgotBtn">Forgot password?</button>
         </form>
         <div class="or"><span>or</span></div>
-        <button class="glass-btn full" type="button" id="googleBtn">
+        <button class="btn btn--card btn--wide" type="button" id="googleBtn" data-sq>
           <svg viewBox="0 0 48 48" aria-hidden="true" class="g"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
           Continue with Google
         </button>
       </div>
 
       <div id="accountView" hidden>
-        <h3>You’re signed in</h3>
-        <p class="muted" id="accountEmail"></p>
-        <p>Use the same email and password in the yoo.bot app on your phone.</p>
-        <button class="glass-btn full" type="button" id="signOutBtn">Sign out</button>
+        <h3 class="modal__title">You’re signed in</h3>
+        <p class="modal__muted" id="accountEmail"></p>
+        <p class="modal__text">Use the same email and password in the yoo.bot app on your phone.</p>
+        <button class="btn btn--card btn--wide" type="button" id="signOutBtn" data-sq>Sign out</button>
       </div>
 
       <p class="form-note" id="authNote" role="status"></p>
     </div>
   </div>
 
-  <script src="/main.js" defer></script>
+  <script type="module" src="/main.js"></script>
   <script type="module" src="/auth.js"></script>
 </body>
 </html>

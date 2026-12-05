@@ -1,125 +1,146 @@
-// yoo.bot website: animated 3D dot-sphere logo + modal UI.
-(() => {
-  // ---------- 3D dot sphere ----------
-  const canvas = document.getElementById("orb");
-  if (canvas) {
-    const ctx = canvas.getContext("2d");
-    const N = 420;
-    const pts = [];
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(1 - y * y);
-      const th = golden * i;
-      pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, seed: Math.random() * Math.PI * 2 });
-    }
+// yoo.bot site: wires the header, the reveal cascade, the OS zoom-out and the 3D bust together, plus the
+// sign-in dialog. The 3D parts load on their own (dynamic import), so the page still works, minus the bust,
+// if WebGL or the CDN isn't available.
+import { initHeader } from './lib/header.js';
+import { squircles } from './lib/squircle.js';
+import { initReveal } from './lib/reveal.js';
+import { addVeil } from './lib/veil.js';
+import { initScroll } from './lib/scroll.js';
+import { initFrame } from './lib/frame.js';
 
-    let W = 0, H = 0, dpr = 1;
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      W = rect.width; H = rect.height;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener("resize", resize);
+const html = document.documentElement;
+const $ = (s) => document.querySelector(s);
 
-    let rotY = 0.6, rotX = -0.45, velY = 0.0035, velX = 0;
-    let dragging = false, lastX = 0, lastY = 0;
-    let mouseX = 0, mouseY = 0;
+// 1. Chrome and text screens.
+const header = initHeader('[data-header]');
+squircles();
+initReveal();
 
-    canvas.addEventListener("pointerdown", (e) => {
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
-    });
-    canvas.addEventListener("pointermove", (e) => {
-      const rect = canvas.getBoundingClientRect();
-      mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      if (!dragging) return;
-      velY = (e.clientX - lastX) * 0.005;
-      velX = (e.clientY - lastY) * 0.005;
-      lastX = e.clientX; lastY = e.clientY;
-    });
-    const stop = () => { dragging = false; };
-    canvas.addEventListener("pointerup", stop);
-    canvas.addEventListener("pointercancel", stop);
-    canvas.addEventListener("pointerleave", () => { mouseX = 0; mouseY = 0; });
+// 2. The stage and the bottom veil.
+const stage = $('[data-stage]');
+const title = $('.hero__title');
+addVeil(document.body);
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lerp = (a, b, t) => a + (b - a) * t;
+// 3. Scroll choreography of the bust.
+const os = $('[data-screen="os"]');
+const scroll = initScroll({ os, memory: $('[data-screen="memory"]'), agents: $('[data-screen="agents"]') });
 
-    const draw = (t) => {
-      const time = t / 1000;
-      if (!dragging) {
-        velY = lerp(velY, 0.0035, 0.02);
-        velX = lerp(velX, 0, 0.04);
-      }
-      if (!reduce) { rotY += velY; rotX += velX; }
-      rotX = Math.max(-1.2, Math.min(1.2, rotX));
+// 4. The OS zoom-out. It talks to the bust through this bridge, because the bust may load later (or never).
+let cloud = null;
+let cursor = null;
+let box = { s: 1, tx: 0, ty: 0 };
+let framed = false;
+const bridge = {
+  get stageBox() { return box; },
+  set stageBox(v) { box = v; if (cloud) cloud.stageBox = v; },
+  get framed() { return framed; },
+  set framed(v) { framed = v; if (cloud) cloud.framed = v; },
+  // One render per frame: once the bust's own loop exists, just wake it.
+  render() { if (cursor) cursor.wake(); else cloud?.render(); },
+};
+initFrame({ section: os, stage, cloud: bridge, head: '[data-frame-head]', header });
 
-      ctx.clearRect(0, 0, W, H);
-      const cx = W / 2, cy = H / 2;
-      // "Voice" breathing: the sphere gently pulses like it's listening.
-      const breathe = reduce ? 0 : Math.sin(time * 1.6) * 0.015 + Math.sin(time * 3.7) * 0.006;
-      const R = Math.min(W, H) * 0.34 * (1 + breathe);
-      const cY = Math.cos(rotY), sY = Math.sin(rotY);
-      const cX = Math.cos(rotX), sX = Math.sin(rotX);
+// 6. The hero title: sized so its ink spans the window 24px off each edge, with a soft window cut where the head stands.
+const FIT_PX = 100;
+let titleBox = { left: 0, top: 0, height: 0 };
+let lastMask = '';
+function fitTitle() {
+  if (!title) return;
+  const phone = matchMedia('(max-width: 767px)').matches;
+  const lines = phone ? [...title.children].map((s) => s.textContent) : [title.textContent.replace(/\s+/g, ' ')];
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `400 ${FIT_PX}px "Geist Pixel Square"`;
+  const widest = Math.max(...lines.map((l) => ctx.measureText(l.trim().toUpperCase()).width));
+  if (widest > 0) title.style.setProperty('--hero-fs', `${((FIT_PX * (innerWidth - 48)) / widest).toFixed(2)}px`);
+  measureTitle();
+}
+function measureTitle() {
+  if (!title) return;
+  titleBox = { left: title.offsetLeft, top: title.offsetTop, height: title.offsetHeight };
+  placeMask();
+}
+function placeMask() {
+  if (!cloud?.points || !title || html.classList.contains('is-hero-out')) return;
+  const ndc = cloud.headNdc;
+  const x = Math.round(((ndc.x + 1) / 2) * innerWidth - titleBox.left);
+  const y = Math.round(((1 - ndc.y) / 2) * innerHeight - (titleBox.top - titleBox.height / 2));
+  const rx = Math.round((cloud.headPx.x * 0.5) / 0.64);
+  const ry = Math.round((cloud.headPx.y * 0.5 * 1.08) / 0.64);
+  const key = `${x}|${y}|${rx}|${ry}`;
+  if (key === lastMask) return;
+  lastMask = key;
+  title.style.setProperty('--hx', `${x}px`);
+  title.style.setProperty('--hy', `${y}px`);
+  title.style.setProperty('--hrx', `${rx}px`);
+  title.style.setProperty('--hry', `${ry}px`);
+}
+document.fonts?.load(`400 ${FIT_PX}px "Geist Pixel Square"`).then(fitTitle, fitTitle);
+fitTitle();
+new ResizeObserver(fitTitle).observe(document.body);
 
-      const proj = [];
-      for (const p of pts) {
-        // ripple outward a little, like sound
-        const ripple = reduce ? 0 : Math.sin(time * 2.2 + p.y * 4 + p.seed * 0.3) * 0.02;
-        let x = p.x * (1 + ripple), y = p.y * (1 + ripple), z = p.z * (1 + ripple);
-        [x, z] = [x * cY + z * sY, -x * sY + z * cY];
-        [y, z] = [y * cX - z * sX, y * sX + z * cX];
-        // light perspective + mouse parallax
-        const persp = 1 / (1.9 - z * 0.45);
-        proj.push({
-          x: cx + (x + mouseX * 0.04 * z) * R * persp * 1.5,
-          y: cy + (y + mouseY * 0.04 * z) * R * persp * 1.5,
-          z,
-        });
-      }
-      proj.sort((a, b) => a.z - b.z);
-
-      for (const p of proj) {
-        const d = (p.z + 1) / 2; // 0 back .. 1 front
-        const size = (0.6 + 2.6 * d * d) * (W / 440);
-        const r = Math.round(70 + (235 - 70) * d);
-        const g = Math.round(110 + (245 - 110) * d);
-        const b = 255;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${r},${g},${b},${0.15 + 0.85 * d})`;
-        ctx.fill();
-      }
-      requestAnimationFrame(draw);
-    };
-    requestAnimationFrame(draw);
+// 5. The bust itself, then the pointer and scroll loop once the model is in.
+async function start3D() {
+  try {
+    const [{ initCloud }, { initCursor }] = await Promise.all([import('./lib/cloud.js'), import('./lib/cursor.js')]);
+    cloud = initCloud('[data-stage]');
+    cloud.stageBox = box;
+    cloud.framed = framed;
+    cloud.onPlace = placeMask;
+    cloud.onResize = measureTitle;
+    await cloud.ready;
+    cursor = initCursor(cloud, scroll);
+    html.classList.add('has-bust');
+    window.__site.cloud = cloud;
+  } catch (err) {
+    console.warn('yoo.bot: 3D bust is off.', err?.message || err);
+    html.classList.add('no-webgl');
+    cloud?.renderer?.domElement?.remove();
+    cloud = null;
   }
+}
+start3D();
 
-  // ---------- modal + small UI ----------
-  const modal = document.getElementById("loginModal");
-  const open = () => { modal.hidden = false; document.body.style.overflow = "hidden"; modal.querySelector("input[name=email]")?.focus(); };
-  const close = () => { modal.hidden = true; document.body.style.overflow = ""; };
-  document.getElementById("openLogin")?.addEventListener("click", open);
-  modal?.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", close));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) close(); });
+// 7. Handy for debugging, and ?at=0.5 jumps to that share of the page on load.
+window.__site = { cloud, header };
+const at = parseFloat(new URLSearchParams(location.search).get('at'));
+if (!Number.isNaN(at)) {
+  history.scrollRestoration = 'manual';
+  requestAnimationFrame(() => scrollTo({ top: at * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' }));
+}
 
-  document.querySelectorAll(".pw-toggle").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const input = btn.previousElementSibling;
-      const show = input.type === "password";
-      input.type = show ? "text" : "password";
-      btn.textContent = show ? "Hide" : "Show";
-      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
-    });
+// ---------- Sign-in dialog ----------
+const modal = $('#loginModal');
+let opener = null;
+function openLogin() {
+  if (!modal) return;
+  opener = document.activeElement;
+  modal.hidden = false;
+  document.body.classList.add('is-modal');
+  // Only jump into the email field with a mouse; on a phone that would pop the keyboard over the dialog.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) modal.querySelector('input[name=email]')?.focus({ preventScroll: true });
+  else modal.querySelector('.modal__card')?.focus?.({ preventScroll: true });
+}
+function closeLogin() {
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  document.body.classList.remove('is-modal');
+  opener?.focus?.({ preventScroll: true });
+}
+$('#openLogin')?.addEventListener('click', openLogin);
+modal?.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeLogin));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLogin(); });
+
+document.querySelectorAll('.pw-toggle').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const input = btn.previousElementSibling;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Hide' : 'Show';
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
+});
 
-  const year = document.getElementById("year");
-  if (year) year.textContent = new Date().getFullYear();
+const year = $('#year');
+if (year) year.textContent = String(new Date().getFullYear());
 
-  window.yooUI = { openLogin: open, closeLogin: close };
-})();
+window.yooUI = { openLogin, closeLogin };
